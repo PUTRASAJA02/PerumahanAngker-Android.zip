@@ -5,7 +5,61 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o PerumahanAngker-Android.zip
+      - name: Siapkan proyek
+        run: |
+          mkdir -p p/app/src/main/assets p/app/src/main/java/com/dewaputra/angker
+          html=$(ls *.html | head -n 1)
+          cp "$html" p/app/src/main/assets/index.html
+          cat > p/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > p/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'com.dewaputra.angker'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.dewaputra.angker'
+              minSdk 24
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          EOF
+          cat > p/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Perumahan Angker 3D"
+              android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+              <activity android:name=".MainActivity" android:exported="true"
+                android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > p/app/src/main/java/com/dewaputra/angker/MainActivity.java <<'EOF'
+          package com.dewaputra.angker;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              WebView web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              setContentView(web);
+              web.loadUrl("file:///android_asset/index.html");
+            }
+          }
+          EOF
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,8 +68,8 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: gradle assembleDebug
-        working-directory: PerumahanAngker-Android
+        working-directory: p
       - uses: actions/upload-artifact@v4
         with:
           name: PerumahanAngker-APK
-          path: PerumahanAngker-Android/app/build/outputs/apk/debug/app-debug.apk
+          path: p/app/build/outputs/apk/debug/app-debug.apk
